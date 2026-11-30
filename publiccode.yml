@@ -474,18 +474,18 @@ description:
         riepilogative
     screenshots:
       - https://raw.githubusercontent.com/gbetorre/rischi/main/web/img/screenshot/landing2.2.png
-      - https://github.com/gbetorre/rischi/blob/main/web/img/screenshot/landing2.0.png
-      - https://github.com/gbetorre/rischi/blob/main/web/img/screenshot/dashboard-pxi.png
-      - https://github.com/gbetorre/rischi/blob/main/web/img/screenshot/dashboard-synthesis-measures.png
-      - https://github.com/gbetorre/rischi/blob/main/web/img/screenshot/dashboard-synthesis-pxi.png
-      - https://github.com/gbetorre/rischi/blob/main/web/img/screenshot/form-indicator.png
-      - https://github.com/gbetorre/rischi/blob/main/web/img/screenshot/form-measure.png
-      - https://github.com/gbetorre/rischi/blob/main/web/img/screenshot/form-measure2.png
-      - https://github.com/gbetorre/rischi/blob/main/web/img/screenshot/indicator-sample01.png
-      - https://github.com/gbetorre/rischi/blob/main/web/img/screenshot/list-measures.png
-      - https://github.com/gbetorre/rischi/blob/main/web/img/screenshot/list-monitored-measures.png
-      - https://github.com/gbetorre/rischi/blob/main/web/img/screenshot/nav-pro.png
-      - https://github.com/gbetorre/rischi/blob/main/web/img/screenshot/questions-domains.png
+      - https://raw.githubusercontent.com/gbetorre/rischi/main/web/img/screenshot/landing2.0.png
+      - https://raw.githubusercontent.com/gbetorre/rischi/main/web/img/screenshot/dashboard-pxi.png
+      - https://raw.githubusercontent.com/gbetorre/rischi/main/web/img/screenshot/dashboard-synthesis-measures.png
+      - https://raw.githubusercontent.com/gbetorre/rischi/main/web/img/screenshot/dashboard-synthesis-pxi.png
+      - https://raw.githubusercontent.com/gbetorre/rischi/main/web/img/screenshot/form-indicator.png
+      - https://raw.githubusercontent.com/gbetorre/rischi/main/web/img/screenshot/form-measure.png
+      - https://raw.githubusercontent.com/gbetorre/rischi/main/web/img/screenshot/form-measure2.png
+      - https://raw.githubusercontent.com/gbetorre/rischi/main/web/img/screenshot/indicator-sample01.png
+      - https://raw.githubusercontent.com/gbetorre/rischi/main/web/img/screenshot/list-measures.png
+      - https://raw.githubusercontent.com/gbetorre/rischi/main/web/img/screenshot/list-monitored-measures.png
+      - https://raw.githubusercontent.com/gbetorre/rischi/main/web/img/screenshot/nav-pro.png
+      - https://raw.githubusercontent.com/gbetorre/rischi/main/web/img/screenshot/questions-domains.png
 legal:
   license: GPL-2.0-or-later
   mainCopyrightOwner: Giovanroberto Torre
