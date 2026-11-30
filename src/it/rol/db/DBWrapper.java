@@ -6381,6 +6381,7 @@ public class DBWrapper extends QueryImpl {
                         updateCounts = ps1.executeBatch();                        
                     } else {
                         // Altrimenti la C1L2 dev'essere su una struttura specifica
+                        nextParam = NOTHING;
                         ps1.setString(++nextParam, CP1);
                         // La capofila1-struttura_liv1 è obbligatoria
                         String idC1L1AsString = sc1L1.substring(sc1L1.indexOf(DOT) + 1, sc1L1.indexOf('-'));
