@@ -538,8 +538,9 @@ e fornirvi il relativo significato e la relativa motivazione.
 - ...
 -->
 
-### 2026 (52 versioni)
+### 2026 (53 versioni)
 
+- [2.9.3] (09/12/2026) Miglioramenti nella presentazione (icone)
 - [2.9.2] (26/11/2026) Aggiunta colonna misure previste a report tabellare PxI e relativo export su file RTF
 - [2.9.1] (23/11/2026) Completamento implementazione funzione di eliminazione logica dell'associazione tra una struttura/soggetto e un'attivit&agrave; di processo
 - [2.9.0] (19/11/2026) Inizio implementazione funzione di eliminazione logica dell'associazione tra una struttura/soggetto e un'attivit&agrave; di processo
