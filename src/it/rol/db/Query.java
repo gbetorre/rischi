@@ -1597,7 +1597,7 @@ public interface Query extends Serializable {
      * collegate a una struttura di un livello arbitrario<br>
      * OPPURE</li>
      * <li>seleziona una specifica misurazione collegata agli specifici
-     * parametri di cui sopra.</li></ul>ù
+     * parametri di cui sopra.</li></ul>
      * NOTA: se si vuol recuperare tutte le misurazioni, cio&egrave; anche 
      * quelle "storiche" non collegate ad alcuna struttura, bisogna aggiungere
      * in clausola:<pre>
@@ -2719,6 +2719,22 @@ public interface Query extends Serializable {
             "   ,  id_usr_ultima_modifica = ?" +
             "   WHERE codice = ?" +
             "       AND id_rilevazione = ?";
+    
+    /**
+     * <p>Query per cancellazione logica di una misura di mitigazione.</p>
+     * Nota: non puo' funzionare perché id_rilevazione è in chiave!!
+     */
+    public static final String DELETE_MEASURE =
+            "UPDATE misura" +
+            "   SET data_scadenza  = ?" +
+            "   ,  data_ultima_modifica =   ?" +
+            "   ,  ora_ultima_modifica =    ?" +
+            "   ,  id_usr_ultima_modifica = ?" +
+            "   ,  id_rilevazione = 2" +
+            "   WHERE codice = ?" +
+            "       AND id_rilevazione = ?";
+    
+    
 
     /* ************************************************************************* *
      *Interfacce di metodi che costruiscono dinamicamente Query di Aggiornamento *
@@ -2755,5 +2771,50 @@ public interface Query extends Serializable {
      */
     public static final String DELETE_INDICATOR_PROCESS_RESULTS =
             "DELETE FROM indicatore_processo_at";
+    
+    /**
+     * Questa e le seguenti 2 query sono correlate, e tutte finalizzate
+     * alla cancellazione logica di una misura, per cui, nonostante siano
+     * di tipo diverso (rispettivamente INSERT, UPDATE e DELETE) non 
+     * vengono separate nelle varie sezioni tipologiche altrimenti 
+     * sarebbe difficile doverle rintracciare in caso di modifiche.
+     * 
+     * Step 1: Clona la misura nel "cimitero" (id_rilevazione = 2) 
+     * aggiornando scadenza e timestamp.
+     */
+    public static final String CLONE_MEASURE =
+            "INSERT INTO misura (" +
+            "    codice, nome, descrizione, onerosa, ordinale, " +
+            "    data_ultima_modifica, ora_ultima_modifica, id_usr_ultima_modifica, " +
+            "    id_rilevazione, data_scadenza" +
+            ") " +
+            "SELECT " +
+            "    codice, nome, descrizione, onerosa, ordinale, " +
+            "    ?, ?, ?, " + // data_ultima_modifica, ora_ultima_modifica, id_usr_ultima_modifica
+            "    2, ? " +
+            "   FROM misura " +
+            "   WHERE codice = ? " +
+            "       AND id_rilevazione = ?";
+
+    /**
+     * Step 2: Sposta il record figlio (is-a) su id_rilevazione = 2 aggiornando i dati di modifica.
+     */
+    public static final String ARCHIVE_MEASURE_MONITORAGGIO =
+            "UPDATE misuramonitoraggio " +
+            "   SET data_ultima_modifica   = ?, " +
+            "       ora_ultima_modifica    = ?, " +
+            "       id_usr_ultima_modifica = ?, " +
+            "       id_rilevazione         = 2 " +
+            "   WHERE codice = ? " +
+            "       AND id_rilevazione = ?";
+
+    /**
+     * Step 3: Elimina la riga originale dalla tabella padre (ora priva di figli collegati).
+     */
+    public static final String DELETE_ORIGINAL_MEASURE =
+            "DELETE " +
+            "   FROM misura " +
+            "   WHERE codice = ? " +
+            "       AND id_rilevazione = ?";
     
 }

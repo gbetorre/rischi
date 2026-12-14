@@ -9144,6 +9144,130 @@ public class DBWrapper extends QueryImpl {
     
     
     /**
+     * <p>Metodo per effettuare la cancellazione logica di una misura 
+     * di mitigazione.</p> 
+     * NOTA: non puo' funzionare perché misuramonitoraggio è referenziata dalla tabella fase
+     * java.util.logging.Logger@2e766822: Problema nel codice SQL o nell'esecuzione dello statement.
+     * ERROR: update or delete on table "misuramonitoraggio" violates foreign key constraint "fase_cod_misura_id_rilevazione_fkey" on table "fase"
+     * Detail: Key (codice, id_rilevazione)=(MP.S.30, 3) is still referenced from table "fase".
+     *
+     * @param user      utente loggato
+     * @param params    mappa contenente i parametri di navigazione
+     * @throws WebStorageException se si verifica un problema nel cast da String a Date, nell'esecuzione della query, nell'accesso al db o in qualche puntamento
+     */
+    @SuppressWarnings("static-method")
+    public void deleteMeasure(PersonBean user, 
+                              HashMap<String, LinkedHashMap<String, String>> params) 
+                       throws WebStorageException {
+        try (Connection con = rol_manager.getConnection()) {
+            if (con == null) {
+                String msg = FOR_NAME + "Connessione al database non disponibile (null).\n";
+                LOG.severe(msg);
+                throw new WebStorageException(msg);
+            }
+            // Dizionario dei parametri contenente il codice della rilevazione
+            LinkedHashMap<String, String> survey = params.get(PARAM_SURVEY);
+            // Dizionario dei parametri contenente il codice della misura da eliminare
+            LinkedHashMap<String, String> meas = params.get(PART_DELETE_MEASURE);
+            // BEGIN: ==>
+            con.setAutoCommit(false);
+            // TODO: Controllare se user è superuser
+            try {                
+                // === Se siamo qui vuol dire che ok   === //
+                // Definisce l'indice del parametro da passare
+                int nextParam = NOTHING;
+                // Recupera il codice della misura da eliminare
+                String code = meas.get("code");
+                // Recupera valori dei campi automatici: data ultima modifica
+                java.sql.Date date = Utils.convert(Utils.convert(Utils.getCurrentDate()));
+                // ora ultima modifica,
+                java.sql.Time time = Utils.getCurrentTime();
+                // id utente
+                int idU = user.getUsrId();
+                // id rilevazione corrente
+                int idR = Integer.parseInt(survey.get(PARAM_SURVEY));
+                // Try-with-resources annidato per il PreparedStatement
+                try (PreparedStatement psInsert = con.prepareStatement(CLONE_MEASURE);
+                     PreparedStatement psUpdate = con.prepareStatement(ARCHIVE_MEASURE_MONITORAGGIO);
+                     PreparedStatement psDelete = con.prepareStatement(DELETE_ORIGINAL_MEASURE)) {
+                    // 1. INSERT in misura con id_rilevazione = 2
+                    psInsert.setDate(++nextParam, date);
+                    psInsert.setTime(++nextParam, time);
+                    psInsert.setInt(++nextParam, idU);
+                    psInsert.setDate(++nextParam, date); // usa setNull(4, Types.DATE) se può essere null
+                    psInsert.setString(++nextParam, code);
+                    psInsert.setInt(++nextParam, idR);
+                    int inserted = psInsert.executeUpdate();
+                    if (inserted == 0) {
+                        throw new SQLException("Misura non trovata per archiviazione: codice=" + code);
+                    }
+                    // 2. UPDATE su misuramonitoraggio (se esiste una riga is-a, viene spostata su id_rilevazione = 2)
+                    nextParam = NOTHING;
+                    psUpdate.setDate(++nextParam, date);
+                    psUpdate.setTime(++nextParam, time);
+                    psUpdate.setInt(++nextParam, idU);
+                    psUpdate.setString(++nextParam, code);
+                    psUpdate.setInt(++nextParam, idR);
+                    psUpdate.executeUpdate();
+                    // 3. DELETE della misura originale
+                    nextParam = NOTHING;
+                    psDelete.setString(++nextParam, code);
+                    psDelete.setInt(++nextParam, idR);
+                    psDelete.executeUpdate();
+                    if (psDelete.executeUpdate() == 0) {
+                        throw new SQLException("Impossibile eliminare la misura originale: codice = " + code + ", rilevazione = " + idR);
+                    }
+                }
+                // END: <==
+                con.commit();
+            } catch (Exception e) {
+                // Esegue il rollback prima che la connessione venga chiusa dal try-with-resources esterno
+                try {
+                    con.rollback();
+                } catch (SQLException rollbackEx) {
+                    String rollbackMsg = FOR_NAME + "Errore critico durante il rollback della transazione.\n" + rollbackEx.getMessage();
+                    LOG.severe(rollbackMsg);
+                    e.addSuppressed(rollbackEx);
+                }
+                // Gestione differenziata delle eccezioni per differenziare i messaggi di log
+                if (e instanceof NumberFormatException) {
+                    String msg = FOR_NAME + "Si e' verificato un problema nella conversione di interi.\n" + e.getMessage();
+                    LOG.severe(msg);
+                    throw new WebStorageException(msg, e);
+                } else if (e instanceof SQLException) {
+                    String msg = FOR_NAME + "Problema nel codice SQL o nell'esecuzione dello statement.\n" + e.getMessage();
+                    LOG.severe(msg);
+                    throw new WebStorageException(msg, e);
+                } else if (e instanceof NullPointerException) {
+                    String msg = FOR_NAME + "Si e' verificato un problema in un puntamento a null.\n" + e.getMessage();
+                    LOG.severe(msg);
+                    throw new WebStorageException(msg, e);
+                } else {
+                    String msg = FOR_NAME + "Si e' verificato un problema.\n" + e.getMessage();
+                    LOG.severe(msg);
+                    throw new WebStorageException(msg, e);
+                }
+            } finally {
+                // Ripristina lo stato di default dell'autocommit (utile per il ritorno della connessione nel connection pool)
+                try {
+                    con.setAutoCommit(true);
+                } catch (SQLException sqle) {
+                    LOG.warning(FOR_NAME + "Impossibile ripristinare autoCommit a true: " + sqle.getMessage());
+                }
+            }
+        } catch (WebStorageException wse) {
+            // Rilancia direttamente le WebStorageException già formattate
+            throw wse;
+        } catch (Exception e) {
+            // Cattura eventuali eccezioni in fase di apertura/chiusura della Connection
+            String msg = FOR_NAME + "Problema nella gestione della connessione al database.\n" + e.getMessage();
+            LOG.severe(msg);
+            throw new WebStorageException(msg, e);
+        }
+    }    
+    
+    
+    /**
      * <p>Aggiorna le informazioni relative alla dimensione di un file, i cui 
      * estremi vengono comunicati in un dictionary passato come argomento.</p>
      * <p>Notare che, almeno nel contesto di <code>Java 7</code>, con cui 
