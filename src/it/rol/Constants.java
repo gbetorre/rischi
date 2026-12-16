@@ -363,6 +363,11 @@ public interface Constants extends Serializable {
      */
     public static final String PART_UPDATE_MEASURE      = "upm";
     /**
+     * <p>Costante per il parametro identificante la funzione di eliminazione 
+     * logica di una misura di mitigazione.</p>
+     */
+    public static final String PART_DELETE_MEASURE      = "dem";
+    /**
      * <p>Costante per il parametro identificante la funzione di distacco di una
      * struttura da una fase di processo.</p>
      */
