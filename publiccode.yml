@@ -2,8 +2,8 @@ publiccodeYmlVersion: "0.2"
 name: ROL-RMS
 url: https://github.com/gbetorre/rischi
 landingURL: https://gbetorre.github.io/rischi/
-softwareVersion: 2.9.3
-releaseDate: 2026-12-09
+softwareVersion: 2.9.4
+releaseDate: 2026-12-16
 logo: https://raw.githubusercontent.com/gbetorre/rischi/main/rol/images/logo-navbar.png
 platforms:
   - web
@@ -384,7 +384,7 @@ description:
 
 
 
-      Allo stato attuale (versione di riferimento: `2.9.3, dicembre 2026`) il
+      Allo stato attuale (versione di riferimento: `2.9.4, dicembre 2026`) il
 
       software è già pronto per essere adattato, con un minimo adeguamento, a
 
