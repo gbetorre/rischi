@@ -125,9 +125,15 @@ public class MeasureCommand extends ItemBean implements Command, Constants {
      */
     private static final String nomeFileInsertMeasure = "/jsp/msMisuraForm.jsp";
     /**
-     * Pagina a cui la command fa riferimento per mostrare la form di aggiornamento misura
+     * Pagina a cui la command fa riferimento per mostrare la form 
+     * di aggiornamento misura (aggiornamento data di scadenza)
      */
     private static final String nomeFileUpdateMeasure = "/jsp/msUpdMisuraForm.jsp";
+    /**
+     * Pagina a cui la command fa riferimento per mostrare la form 
+     * di cancellazione logica di una misura
+     */
+    private static final String nomeFileDeleteMeasure = "/jsp/msDelMisuraForm.jsp";
     /**
      * Pagina a cui la command fa riferimento per mostrare la form di aggiunta di una misura a un rischio
      */
@@ -172,6 +178,7 @@ public class MeasureCommand extends ItemBean implements Command, Constants {
         nomeFile.put(COMMAND_MEASURE,       nomeFileElenco);
         nomeFile.put(PART_INSERT_MEASURE,   nomeFileInsertMeasure);
         nomeFile.put(PART_UPDATE_MEASURE,   nomeFileUpdateMeasure);
+        nomeFile.put(PART_DELETE_MEASURE,   nomeFileDeleteMeasure);
         nomeFile.put(PART_INSERT_M_R_P,     nomeFileAssignMeasure);
     }
     
@@ -341,6 +348,15 @@ public class MeasureCommand extends ItemBean implements Command, Constants {
                                        AMPERSAND + "p" + EQ + PART_MEASURES +
                                        AMPERSAND + "mliv" + EQ + parser.getStringParameter("mliv", VOID_STRING) + 
                                        AMPERSAND + PARAM_SURVEY + EQ + codeSur;
+                        } else if (part.equalsIgnoreCase(PART_DELETE_MEASURE)) {
+                            /* ************************************************ *
+                             *         PROCESS Form to DELETE a Measure         *
+                             * ************************************************ */
+                            // TODO: Implementare (metodo e relative 11 query)
+                            //db.deleteMeasure(user, params);
+                            // Prepara la redirect 
+                            redirect = ConfigManager.getEntToken() + EQ + COMMAND_MEASURE + 
+                                       AMPERSAND + PARAM_SURVEY + EQ + codeSur;
                         } 
                     } else {
                         // Azione di default
@@ -354,7 +370,7 @@ public class MeasureCommand extends ItemBean implements Command, Constants {
                     if (nomeFile.containsKey(part)) {
                         if (part.equalsIgnoreCase(PART_INSERT_MEASURE)) {
                             /* ************************************************ *
-                             *            BUILD UP Form for new Measure         *
+                             *              SHOW Form for new Measure           *
                              * ************************************************ */
                             // Recupera i caratteri
                             characters = db.getMeasureCharacters();
@@ -366,9 +382,9 @@ public class MeasureCommand extends ItemBean implements Command, Constants {
                             LinkedList<ItemBean> breadCrumbs = Utils.castLinkedList(req.getAttribute("breadCrumbs"), ItemBean.class);
                             bC = HomePageCommand.makeBreadCrumbs(breadCrumbs, ELEMENT_LEV_1, "Nuova Misura");
                         } else if (part.equalsIgnoreCase(PART_INSERT_M_R_P)) {
-                            /* ***************************************************** *
-                             * SHOWS Form to LINK A Measure TO A Risk INTO A Process *
-                             * ***************************************************** */
+                            /* **************************************************** *
+                             * SHOW Form to LINK A Measure TO A Risk INTO A Process *
+                             * **************************************************** */
                             // Prepara un ProcessBean di cui recuperare tutti i rischi
                             process = db.getProcessById(user, idP, survey);
                             // Recupera tutti i rischi del processo; tra questi ci sarà quello cui si vuole applicare la misura
@@ -388,7 +404,7 @@ public class MeasureCommand extends ItemBean implements Command, Constants {
                             bC = HomePageCommand.makeBreadCrumbs(breadCrumbs, ELEMENT_LEV_2, "Nuovo legame P-R-M");
                         } else if (part.equalsIgnoreCase(PART_UPDATE_MEASURE)) {
                             /* ************************************************ *
-                             *    BUILD UP Form to update a specific Measure    *
+                             *      SHOW Form to update a specific Measure      *
                              * ************************************************ */
                             // Recupera la misura di prevenzione/mitigazione
                             measure = retrieveMeasure(user, codeMis, survey, db);
@@ -397,6 +413,17 @@ public class MeasureCommand extends ItemBean implements Command, Constants {
                             // Ha bisogno di personalizzare le breadcrumbs
                             LinkedList<ItemBean> breadCrumbs = Utils.castLinkedList(req.getAttribute("breadCrumbs"), ItemBean.class);
                             bC = HomePageCommand.makeBreadCrumbs(breadCrumbs, ELEMENT_LEV_1, "Aggiorna Misura");
+                        } else if (part.equalsIgnoreCase(PART_DELETE_MEASURE)) {
+                            /* ************************************************ *
+                             *      SHOW Form to delete a specific Measure      *
+                             * ************************************************ */
+                            // Recupera la misura di prevenzione/mitigazione
+                            measure = retrieveMeasure(user, codeMis, survey, db);
+                            // Recupera i rischi cui è associata
+                            risksByMeasure = db.getRisksByMeasure(user, codeMis, survey);
+                            // Ha bisogno di personalizzare le breadcrumbs
+                            LinkedList<ItemBean> breadCrumbs = Utils.castLinkedList(req.getAttribute("breadCrumbs"), ItemBean.class);
+                            bC = HomePageCommand.makeBreadCrumbs(breadCrumbs, ELEMENT_LEV_1, "Elimina Misura");    
                         }
                         // Imposta la jsp
                         fileJspT = nomeFile.get(part);
@@ -619,7 +646,7 @@ public class MeasureCommand extends ItemBean implements Command, Constants {
             measure.put("size",    String.valueOf(allMeasures.size()));
             formParams.put(part, measure);
         /* ****       Aggiornamento data di scadenza       **** */
-        } else if (part.equals(PART_UPDATE_MEASURE)) {
+        } else if (part.equals(PART_UPDATE_MEASURE) || part.equals(PART_DELETE_MEASURE)) {
             /* Nome e descrizione misura
             measure.put("nome", parser.getStringParameter("ms-name", VOID_STRING));
             measure.put("desc", parser.getStringParameter("ms-desc", VOID_STRING));
@@ -759,10 +786,9 @@ public class MeasureCommand extends ItemBean implements Command, Constants {
     
     
     /**
-     * Dato un elenco complessivo di misure, data una lista parziale 
-     * e data una lista di misure gi&agrave; applicate ad un rischio 
-     * (e contenute nel rischio stesso), sottrae dalla lista completa 
-     * le altre due e restituisce l'elenco risultante.
+     * Dato un elenco complessivo di misure e una sua lista parziale, 
+     * sottrae dalla lista completa quella parziale e restituisce 
+     * l'elenco risultante (cio&egrave; l'insieme differenza o XOR).
      * 
      * @param fullList  elenco complessivo di misure di prevenzione
      * @param partList  elenco parziale di misure di prevenzione
@@ -773,7 +799,8 @@ public class MeasureCommand extends ItemBean implements Command, Constants {
     private static ArrayList<MeasureBean> purge(ArrayList<MeasureBean> fullList, 
                                                 ArrayList<MeasureBean> partList,
                                                 RiskBean risk) {
-        ArrayList<MeasureBean> results = (ArrayList<MeasureBean>) fullList.clone();
+        // Usa il copy constructor al posto di .clone(), che genera warning a causa della type erasure 
+        ArrayList<MeasureBean> results = new ArrayList<>(fullList);
         for (MeasureBean part : partList) {
             if (results.contains(part)) {
                 results.remove(part);
@@ -1040,7 +1067,7 @@ public class MeasureCommand extends ItemBean implements Command, Constants {
                                 // Recupera il suo tipo
                                 CodeBean tipo = master.getTipo();
                                 // Recupera le sue misurazioni
-                                Vector<MeasurementBean> mbv = (Vector<MeasurementBean>) master.getMisurazioni();
+                                Vector<MeasurementBean> mbv = master.getMisurazioni();
                                 Vector<MeasurementBean> sortedMbv = MeasurementBean.sort(mbv);
                                 MeasurementBean lastMon = sortedMbv.firstElement();
                                 // A seconda del tipo valuta se il target è stato raggiunto
