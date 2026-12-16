@@ -73,13 +73,11 @@
                         <c:out value="${str.prefisso}" escapeXml="false" />&nbsp; 
                         <c:out value="${str.nome}" escapeXml="false" />
                       </span>
-                      
-              <span class="float-right ">
-                <button type="submit" class="btn btnNav btn-danger bgAct10 text-dark badge lightTable align-center" id="btn-str-${str.id}" name="detach" value="id_struttura_liv${str.livello}-${str.id}">
-                  Elimina
-                </button>
-              </span>
-                      
+                      <span class="float-right">
+                        <button type="submit" class="btn btnNav btn-danger bgAct10 text-dark badge lightTable align-center" id="btn-str-${str.id}" name="detach" value="id_struttura_liv${str.livello}-${str.id}">
+                          Elimina
+                        </button>
+                      </span>
                     </li>
                   </c:forEach>
                   </ul>                
