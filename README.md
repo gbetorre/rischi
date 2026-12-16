@@ -431,6 +431,7 @@ in the case of the current application, in fact, version numbers have only the s
 
 ### 2026
 
+- [2.9.4] (16/12/2026) [First implementation to delete an obsolete measure](https://github.com/gbetorre/rischi/commits/main/?since=2026-12-16&until=2026-12-16)
 - [2.9.3] (09/12/2026) [Presentation improvements](https://github.com/gbetorre/rischi/commits/main/?since=2026-12-09&until=2026-12-09)
 - [2.9.2] (26/11/2026) [Addition of recommended measures in the general summary report ](https://github.com/gbetorre/rischi/commits/main/?since=2026-11-26&until=2026-11-26)
 - [2.9.1] (23/11/2026) [Implementation facility for the logical removal of a relationship between a structure/entity and a process activity](https://github.com/gbetorre/rischi/commits/main/?since=2026-11-23&until=2026-11-23)
