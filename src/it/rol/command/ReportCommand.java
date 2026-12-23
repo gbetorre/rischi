@@ -228,6 +228,12 @@ public class ReportCommand extends ItemBean implements Command, Constants {
         LinkedHashMap<ProcessBean, ArrayList<RiskBean>> risks = null;
         // Preprara BreadCrumbs
         LinkedList<ItemBean> bC = null;
+        // Data di oggi sotto forma di oggetto Date
+        java.util.Date today = Utils.convert(Utils.getCurrentDate());
+        // Anno corrente estratto a partire dalla data di oggi
+        int currentYear = Utils.getYear(today);
+        // Recupera o inizializza 'anno' scelto durante la navigazione
+        int year = parser.getIntParameter("y", currentYear);
         // Titolo pagina
         String tP = null;
         /* -------------------------------------------------------------------- *
@@ -264,7 +270,6 @@ public class ReportCommand extends ItemBean implements Command, Constants {
                     }
                     matsWithIndicators = retrieveIndicators(matsWithoutIndicators, user, codeSur, NOTHING, db);
                     // Recupera le breadcrumbs
-                 // Recupera le breadcrumbs
                     LinkedList<ItemBean> breadCrumbs = Utils.castLinkedList(req.getAttribute("breadCrumbs"), ItemBean.class);
                     // Decide il valore di p
                     switch (part.toLowerCase()) {
@@ -296,7 +301,7 @@ public class ReportCommand extends ItemBean implements Command, Constants {
                         }
                         /* -- SHOW tabella MDM + PxI Mitigati (Monitoraggio) -- */
                         case PART_MONITOR: {
-                            risks = retrieveMonitoratedRisksByProcess(matsWithoutIndicators, user, codeSur, db);
+                            risks = retrieveMonitoratedRisksByProcess(matsWithoutIndicators, user, codeSur, year, db);
                             // Ha bisogno di personalizzare le breadcrumbs
                             bC = HomePageCommand.makeBreadCrumbs(breadCrumbs, ELEMENT_LEV_1, "Report monitoraggio"); 
                             break;
@@ -794,6 +799,7 @@ public class ReportCommand extends ItemBean implements Command, Constants {
        public static LinkedHashMap<ProcessBean, ArrayList<RiskBean>> retrieveMonitoratedRisksByProcess(final ArrayList<ProcessBean> mats,
                                                                                                        PersonBean user,
                                                                                                        String codeSurvey,
+                                                                                                       int year,
                                                                                                        DBWrapper db)
                                                                                                 throws CommandException {
            ArrayList<RiskBean> risks, mitigatingRisks = null;
@@ -811,7 +817,8 @@ public class ReportCommand extends ItemBean implements Command, Constants {
                        if (risks != null && !risks.isEmpty()) {
                            // Resetta il vettore dei rischi mitigati
                            mitigatingRisks = new ArrayList<>();
-                           // Calcolo dei PxI stimati (quelli che si otterrebbero se le misure previste fossero tutte applicate) 
+                           /* Calcolo dei PxI stimati (quelli che si otterrebbero 
+                            * se le misure previste fossero tutte applicate)    */
                            for (RiskBean risk : risks) {
                                if (risk.getMisure() != null) {
                                    InterviewBean mitigatedPI = MeasureCommand.mitigate(pat.getIndicatori().get(PI), (ArrayList<MeasureBean>) risk.getMisure());
@@ -829,14 +836,15 @@ public class ReportCommand extends ItemBean implements Command, Constants {
                            indicatori.put(PIM, pim);
                            // Resetta il vettore dei rischi mitigati
                            mitigatingRisks = new ArrayList<>();
-                           // Calcolo dei PxI monitorati (quelli che ottenuti dalle misure effettivamente applicate)
+                           /* Calcolo dei PxI monitorati (quelli ottenuti 
+                            * dalle misure effettivamente applicate)            */
                            for (RiskBean risk : risks) {
                                // Resetta il vettore delle misure applicate
                                ArrayList<MeasureBean> appliedMeasures = null;
                                // Testa se ci sono misure (previste)...
                                if (risk.getMisure() != null && !risk.getMisure().isEmpty()) {
                                    // Ricava il vettore delle misure effettivamente applicate
-                                   appliedMeasures = MeasureCommand.monitor(user, survey, db, (ArrayList<MeasureBean>) risk.getMisure());
+                                   appliedMeasures = MeasureCommand.monitor(user, survey, year, db, (ArrayList<MeasureBean>) risk.getMisure());
                                    risk.setMisureMonitorate(appliedMeasures);
                                    InterviewBean mitigatedPI = MeasureCommand.mitigate(pat.getIndicatori().get(PI), appliedMeasures);
                                    risk.setLivello(mitigatedPI.getInformativa());
