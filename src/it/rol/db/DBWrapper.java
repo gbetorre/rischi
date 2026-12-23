@@ -4522,6 +4522,7 @@ public class DBWrapper extends QueryImpl {
      * @param code      oggetto incapsulante il codice di una misura cercata e l'id della struttura monitorante
      * @param after     estremo inferiore dell'intervallo entro cui deve ricadere il target dell'indicatore per essere estratto
      * @param before    estremo superiore dell'intervallo entro cui deve ricadere il target dell'indicatore per essere estratto
+     * @param getAll    se vale true richiede al database tutte le misurazioni indipendentemente dalla struttura che le ha fatte
      * @param survey    oggetto contenente gli estremi della rilevazione
      * @return <code>ArrayList&lt;MeasureBean&gt;</code> - l'elenco di misure cercate
      * @throws WebStorageException se si verifica un problema nell'esecuzione della query, nel recupero di attributi obbligatori non valorizzati o in qualche altro tipo di puntamento
@@ -4530,6 +4531,7 @@ public class DBWrapper extends QueryImpl {
                                   ItemBean code,
                                   java.util.Date after,
                                   java.util.Date before,
+                                  boolean getAll,
                                   CodeBean survey)
                            throws WebStorageException {
         try (Connection con = rol_manager.getConnection()) {
@@ -4609,7 +4611,7 @@ public class DBWrapper extends QueryImpl {
                         // La valorizza col risultato della query
                         BeanUtil.populate(fs, rs3);
                         // Cerca l'indicatore collegato eventualmente alla fase
-                        IndicatorBean ind = getIndicatorByActivity(user, fs, code, after, before, survey);
+                        IndicatorBean ind = getIndicatorByActivity(user, fs, code, after, before, getAll, survey);
                         // Assume che per una fase ci sia al più un indicatore nel lasso di tempo considerato
                         if (ind != null) {
                             // Aggiunge l'indicatore alla fase se significativo
@@ -5142,7 +5144,7 @@ public class DBWrapper extends QueryImpl {
                             // La valorizza col risultato della query
                             BeanUtil.populate(fs, rs2);
                             // Cerca l'indicatore collegato eventualmente alla fase
-                            IndicatorBean ind = getIndicatorByActivity(user, fs, capofilaAsItem, dateAfter, dateBefore, survey);
+                            IndicatorBean ind = getIndicatorByActivity(user, fs, capofilaAsItem, dateAfter, dateBefore, !GET_ALL, survey);
                             // Aggiunge l'indicatore alla fase se significativo
                             if (ind != null) {
                                 fs.setIndicatore(ind);
@@ -5233,7 +5235,7 @@ public class DBWrapper extends QueryImpl {
                     // La valorizza col risultato della query
                     BeanUtil.populate(fs, rs);
                     // Controlla se l'anno prima c'erano indicatori su questa fase
-                    IndicatorBean oldInd = getIndicatorByActivity(user, fs, new ItemBean(), from, to, survey);
+                    IndicatorBean oldInd = getIndicatorByActivity(user, fs, new ItemBean(), from, to, !GET_ALL, survey);
                     if (oldInd != null) {
                         oldInd.setTargetRivisto(String.valueOf(previousYear));
                         // Salva l'indicatore
@@ -5399,6 +5401,7 @@ public class DBWrapper extends QueryImpl {
                                                 ItemBean codes,
                                                 java.util.Date since,
                                                 java.util.Date to,
+                                                boolean getAll,
                                                 CodeBean survey)
                                          throws WebStorageException {
         try (Connection con = rol_manager.getConnection()) {
@@ -5446,16 +5449,25 @@ public class DBWrapper extends QueryImpl {
                         Vector<MeasurementBean> measurements = new Vector<>();
                         nextParam = NOTHING;
                         pst = null;
-                        pst = con.prepareStatement(GET_MEASUREMENTS_BY_INDICATOR);
-                        pst.clearParameters();
-                        pst.setInt(++nextParam, indicator.getId());
-                        pst.setInt(++nextParam, survey.getId());
-                        pst.setInt(++nextParam, GET_ALL_BY_CLAUSE);
-                        pst.setInt(++nextParam, GET_ALL_BY_CLAUSE);
-                        pst.setInt(++nextParam, codes.getCod1());
-                        pst.setInt(++nextParam, codes.getCod2());
-                        pst.setInt(++nextParam, codes.getCod3());
-                        pst.setInt(++nextParam, codes.getCod4());
+                        if (getAll) {
+                            pst = con.prepareStatement(GET_ALL_MEASUREMENTS_BY_INDICATOR);
+                            pst.clearParameters();
+                            pst.setInt(++nextParam, indicator.getId());
+                            pst.setInt(++nextParam, survey.getId());
+                            pst.setInt(++nextParam, GET_ALL_BY_CLAUSE);
+                            pst.setInt(++nextParam, GET_ALL_BY_CLAUSE);
+                        } else {
+                            pst = con.prepareStatement(GET_MEASUREMENTS_BY_INDICATOR);
+                            pst.clearParameters();
+                            pst.setInt(++nextParam, indicator.getId());
+                            pst.setInt(++nextParam, survey.getId());
+                            pst.setInt(++nextParam, GET_ALL_BY_CLAUSE);
+                            pst.setInt(++nextParam, GET_ALL_BY_CLAUSE);
+                            pst.setInt(++nextParam, codes.getCod1());
+                            pst.setInt(++nextParam, codes.getCod2());
+                            pst.setInt(++nextParam, codes.getCod3());
+                            pst.setInt(++nextParam, codes.getCod4());
+                        }
                         rs2 = pst.executeQuery();
                         while (rs2.next()) {
                             MeasurementBean measurement = new MeasurementBean();
@@ -5564,7 +5576,7 @@ public class DBWrapper extends QueryImpl {
                             //indicator.setFase(phase);
                         }
                         // Arricchisce l'indicatore con gli altri dati
-                        indicator = getIndicatorByActivity(user, phase, codes, since, to, survey);
+                        indicator = getIndicatorByActivity(user, phase, codes, since, to, !GET_ALL, survey);
                         // Arricchisce la misurazione con l'indicatore
                         measurement.setIndicatore(indicator);
                     }
