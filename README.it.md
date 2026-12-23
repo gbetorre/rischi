@@ -538,8 +538,9 @@ e fornirvi il relativo significato e la relativa motivazione.
 - ...
 -->
 
-### 2026 (54 versioni)
+### 2026 (55 versioni)
 
+- [2.9.5] (23/12/2026) Inizio implementazione storicizzazione del report tabellare delle misure applicate
 - [2.9.4] (16/12/2026) Inizio implementazione funzione di eliminazione di una misura di mitigazione
 - [2.9.3] (09/12/2026) Miglioramenti nella presentazione (icone)
 - [2.9.2] (26/11/2026) Aggiunta colonna misure previste a report tabellare PxI e relativo export su file RTF
