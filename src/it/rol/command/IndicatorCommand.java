@@ -831,7 +831,7 @@ public class IndicatorCommand extends ItemBean implements Command, Constants {
                                        throws WebStorageException, 
                                               CommandException {
         // Recupera la misura di dato codice e data rilevazione
-        return db.getMeasure(user, code, after, before, survey);
+        return db.getMeasure(user, code, after, before, !Query.GET_ALL, survey);
     }
 
     
