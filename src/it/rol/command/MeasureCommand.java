@@ -1032,13 +1032,15 @@ public class MeasureCommand extends ItemBean implements Command, Constants {
      * 
      * @param user      utente loggato
      * @param survey    estremi della rilevazione di interesse
+     * @param year      anno relativamente al quale si vuol valutare l'applicazione delle misure previste
      * @param db        istanza di DataBound
      * @param measures  lista di misure applicate al rischio
      * @return <code>ArrayList&lt;MeasureBean&gt;</code> - 
      * @throws CommandException se si verifica un problema nel recupero di un attributo del bean o in qualche operazione o puntamento
      */
     public static ArrayList<MeasureBean> monitor(PersonBean user,  
-                                                 CodeBean survey, 
+                                                 CodeBean survey,
+                                                 int year,
                                                  DBWrapper db,
                                                  final ArrayList<MeasureBean> measures)
                                   throws CommandException {
@@ -1047,13 +1049,19 @@ public class MeasureCommand extends ItemBean implements Command, Constants {
             if (measures == null || measures.isEmpty()) {
                 // Se non sono state applicate misure, inutile continuare
                 return null;
-            }          
+            }
+            // Calcola il primo giorno dell'anno dato come parametro di navigazione
+            java.util.Date firstDayOfYear = Utils.convert(Utils.getFirstDayOfYear(year));
+            // Calcola l'ultimo giorno dell'anno recuperato dai parametri di navigazione
+            java.util.Date lastDayOfYear = Utils.convert(Utils.getLastDayOfYear(year));
             // Applied Measures
             ArrayList<MeasureBean> appliedMeasures = new ArrayList<>();
             // Cicla sulle misure previste 
             for (MeasureBean measure : measures) {
+                // Crea un oggetto per contenere il codice della misura
+                ItemBean measureCode = new ItemBean(measure.getCodice(), null, null, DEFAULT_ID);
                 // Ha bisogno di recuperare tutti i dettagli della misura
-                MeasureBean mes = retrieveMeasure(user, measure.getCodice(), survey, db);
+                MeasureBean mes = db.getMeasure(user, measureCode, firstDayOfYear, lastDayOfYear, Query.GET_ALL, survey);
                 // Per ogni misura... Verifica se la misura ha fasi
                 if (mes.getFasi() != null) {
                     // Se ha fasi
@@ -1064,41 +1072,46 @@ public class MeasureCommand extends ItemBean implements Command, Constants {
                             if (fase.getIndicatore().isMaster()) {
                                 // Recupera l'indicatore master
                                 IndicatorBean master = fase.getIndicatore();
+                                LOG.info("===> " + master.getNome()  + " <===");
                                 // Recupera il suo tipo
                                 CodeBean tipo = master.getTipo();
                                 // Recupera le sue misurazioni
                                 Vector<MeasurementBean> mbv = master.getMisurazioni();
-                                Vector<MeasurementBean> sortedMbv = MeasurementBean.sort(mbv);
-                                MeasurementBean lastMon = sortedMbv.firstElement();
-                                // A seconda del tipo valuta se il target è stato raggiunto
-                                if (tipo.getId() == ELEMENT_LEV_1) {
-                                    // Indicatore di tipo On/Off
-                                    String target = master.getTarget();
-                                    // Se l'ultima misurazione ha raggiunto il target dell'indicatore master
-                                    if (lastMon.getValore().equals(target)) {
-                                        // Allora la misura è applicata
-                                        appliedMeasures.add(mes);
-                                    }    // Altrimenti la misura non è applicata
-                                } else if (tipo.getId() == ELEMENT_LEV_2) {
-                                    // Indicatore di tipo Quantitativo
-                                    String targetAsString = master.getTarget();
-                                    int target = Integer.parseInt(targetAsString);
-                                    int measurement = Utils.safeParseInt(lastMon.getValore(), Constants.NOTHING);
-                                    // Se l'ultima misurazione ha raggiunto o superato il target dell'indicatore master
-                                    if (measurement >= target) {
-                                        // Allora la misura è applicata
-                                        appliedMeasures.add(mes);
-                                    }    // Altrimenti la misura non è applicata
-                                } else if (tipo.getId() == ELEMENT_LEV_3) {
-                                    // Indicatore di tipo Quantitativo
-                                    String targetAsString = master.getTarget();
-                                    float target = Float.parseFloat(targetAsString);
-                                    float measurement = Float.parseFloat(lastMon.getValore());
-                                    // Se l'ultima misurazione ha raggiunto o superato il target dell'indicatore master
-                                    if (measurement >= target) {
-                                        // Allora la misura è applicata
-                                        appliedMeasures.add(mes);
-                                    }   // Altrimenti la misura non è applicata
+                                if (mbv != null && !mbv.isEmpty()) {
+                                    Vector<MeasurementBean> sortedMbv = MeasurementBean.sort(mbv);
+                                    MeasurementBean lastMon = sortedMbv.firstElement();
+                                    // A seconda del tipo valuta se il target è stato raggiunto
+                                    if (tipo.getId() == ELEMENT_LEV_1) {
+                                        // Indicatore di tipo On/Off
+                                        String target = master.getTarget();
+                                        // "on" means "1"
+                                        String altTarget = master.getTarget().equalsIgnoreCase("on") ? "1" : "0";
+                                        // Se l'ultima misurazione ha raggiunto il target dell'indicatore master
+                                        if (lastMon.getValore().equals(target) || lastMon.getValore().equals(altTarget)) {
+                                            // Allora la misura è applicata
+                                            appliedMeasures.add(mes);
+                                        }   // Altrimenti la misura non è applicata
+                                    } else if (tipo.getId() == ELEMENT_LEV_2) {
+                                        // Indicatore di tipo Quantitativo
+                                        String targetAsString = master.getTarget();
+                                        int target = Integer.parseInt(targetAsString);
+                                        int measurement = Utils.safeParseInt(lastMon.getValore(), Constants.NOTHING);
+                                        // Se l'ultima misurazione ha raggiunto o superato il target dell'indicatore master
+                                        if (measurement >= target) {
+                                            // Allora la misura è applicata
+                                            appliedMeasures.add(mes);
+                                        }    // Altrimenti la misura non è applicata
+                                    } else if (tipo.getId() == ELEMENT_LEV_3) {
+                                        // Indicatore di tipo Quantitativo
+                                        String targetAsString = master.getTarget();
+                                        float target = Float.parseFloat(targetAsString);
+                                        float measurement = Float.parseFloat(lastMon.getValore());
+                                        // Se l'ultima misurazione ha raggiunto o superato il target dell'indicatore master
+                                        if (measurement >= target) {
+                                            // Allora la misura è applicata
+                                            appliedMeasures.add(mes);
+                                        }   // Altrimenti la misura non è applicata
+                                    }
                                 }
                             }
                             // Considera solo il primo master che trova
