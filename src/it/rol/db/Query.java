@@ -1631,6 +1631,30 @@ public interface Query extends Serializable {
             "   ORDER BY MZ.data_ultima_modifica";
     
     /**
+     * <p>Seleziona tutte le misurazioni di un indicatore 
+     * indipendentemente dalla struttura che ha effettuato la misurazione.</p>
+     */
+    public static final String GET_ALL_MEASUREMENTS_BY_INDICATOR = 
+            "SELECT DISTINCT" +
+            "       MZ.id                               AS \"id\"" +
+            "   ,   MZ.valore                           AS \"valore\"" +
+            "   ,   MZ.azioni                           AS \"informativa\"" +
+            "   ,   MZ.motivazioni                      AS \"descrizione\"" +
+            "   ,   MZ.domanda1                         AS \"domanda1\"" +
+            "   ,   MZ.domanda2                         AS \"domanda2\"" +
+            "   ,   MZ.domanda3                         AS \"domanda3\"" +
+            "   ,   MZ.ultimo                           AS \"ultimo\"" +
+            "   ,   MZ.data_ultima_modifica             AS \"dataUltimaModifica\"" +
+            "   ,   MZ.ora_ultima_modifica              AS \"oraUltimaModifica\"" +
+            "   FROM misurazione MZ" +
+            "       INNER JOIN rilevazione S ON MZ.id_rilevazione = S.id" +
+            "       LEFT JOIN misurazione_struttura MZS ON MZ.id = MZS.id_misurazione" +
+            "   WHERE MZ.id_indicatoremonitoraggio = ? " +
+            "       AND MZ.id_rilevazione = ?" +
+            "       AND (MZ.id = ? OR -1 = ?)" +
+            "   ORDER BY MZ.data_ultima_modifica";
+    
+    /**
      * <p>Seleziona l'elenco di tutte le misurazioni collegate a una 
      * misurazione di dato codice, nel contesto di una rilevazione di dato id</p>
      */
